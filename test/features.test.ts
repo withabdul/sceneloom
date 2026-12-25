@@ -1,3 +1,4 @@
+import { GlobalFonts } from "@napi-rs/canvas";
 import { beforeAll, expect, test } from "bun:test";
 import path from "node:path";
 import { StageNode, walk } from "../src/dom/node.ts";
@@ -125,6 +126,6 @@ test("scripts create elements with classes and variables", () => {
 
 test("missing fonts are listed", () => {
   const project = readProject(path.join(import.meta.dir, "features"));
-  project.families.push("No Such Font");
+  project.families = [GlobalFonts.families[0]!.family, "No Such Font"];
   expect(missingFonts(project)).toEqual(["No Such Font"]);
 });
