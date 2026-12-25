@@ -28,6 +28,11 @@ interface RenderResult {
 }
 
 const NODE_WORKERS = 2;
+const FRAME_MEMORY = 256 * 1024 * 1024;
+const LONGEST_RUN = 8;
+
+const runLengthFor = (frameSize: number, workers: number): number =>
+  Math.min(LONGEST_RUN, Math.max(2, Math.floor(FRAME_MEMORY / frameSize / (workers + 1))));
 
 export const defaultWorkers = (): number => Math.max(1, Math.min(3, Math.floor(availableParallelism() / 2)));
 
@@ -62,32 +67,32 @@ const renderWith = async (project: Project, workers: FrameWorker[], options: Ren
 
   mkdirSync(path.dirname(options.output), { recursive: true });
   const size = project.width * project.height * 4;
-  const slotCount = workers.length * 2;
+  const runLength = runLengthFor(size, workers.length);
+  const slotCount = runLength * (workers.length + 1);
   const frames = new SharedArrayBuffer(size * slotCount);
   const sound = await mixSound(project);
   const encoder = startEncoder({ ...project, audio: sound.tracks }, { output: options.output, fps, from, to: from + total / fps, preset: options.preset ?? "quality" });
 
-  const free = Array.from({ length: slotCount }, (_, slot) => slot);
-  const waitingForSlot: ((slot: number) => void)[] = [];
-  const release = (slot: number) => {
-    const waiting = waitingForSlot.shift();
-    if (waiting) waiting(slot);
-    else free.push(slot);
+  const waitingForRoom = new Set<() => void>();
+  const roomFor = async (frame: number): Promise<void> => {
+    while (frame >= written + slotCount) await new Promise<void>((resolve) => waitingForRoom.add(resolve));
   };
-  const takeSlot = (): Promise<number> => (free.length ? Promise.resolve(free.pop()!) : new Promise((resolve) => waitingForSlot.push(resolve)));
+  const announceRoom = () => {
+    const waiting = [...waitingForRoom];
+    waitingForRoom.clear();
+    for (const resume of waiting) resume();
+  };
 
-  const finished = new Map<number, number>();
+  const finished = new Set<number>();
   let next = 0;
   let written = 0;
   let writing = Promise.resolve();
   const flush = async (): Promise<void> => {
-    while (finished.has(written)) {
-      const slot = finished.get(written)!;
-      finished.delete(written);
-      await encoder.write(Buffer.from(frames, slot * size, size));
+    while (finished.delete(written)) {
+      await encoder.write(Buffer.from(frames, (written % slotCount) * size, size));
       written++;
       options.onProgress?.(written, total);
-      release(slot);
+      announceRoom();
     }
   };
   let fail: (error: unknown) => void = () => {};
@@ -96,13 +101,15 @@ const renderWith = async (project: Project, workers: FrameWorker[], options: Ren
   const work = async (worker: FrameWorker): Promise<void> => {
     await worker.ready;
     while (next < total) {
-      const slot = await takeSlot();
-      if (next >= total) return release(slot);
-      const frame = next++;
-      await worker.draw(from + frame / fps, frames, slot * size);
-      finished.set(frame, slot);
-      writing = writing.then(flush);
-      writing.catch(fail);
+      const first = next;
+      const end = (next = Math.min(total, first + runLength));
+      for (let frame = first; frame < end; frame++) {
+        await roomFor(frame);
+        await worker.draw(from + frame / fps, frames, (frame % slotCount) * size);
+        finished.add(frame);
+        writing = writing.then(flush);
+        writing.catch(fail);
+      }
     }
   };
 

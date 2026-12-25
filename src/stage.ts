@@ -9,7 +9,7 @@ import { prepareLayout } from "./layout/layout.ts";
 import { openEffects } from "./media/effects.ts";
 import { createVideoFrames } from "./media/video-frames.ts";
 import { animate } from "./motion/apply.ts";
-import { advanceTo, installFilmClock, pause, runFrames, seedRandom, setupTimersDone, wallClock } from "./motion/film-clock.ts";
+import { advanceTo, installFilmClock, pause, runFrames, seedRandom, setupTimersDone, turn, wallClock } from "./motion/film-clock.ts";
 import { createExposure, poseOf, samplesFor, type Shutter, shutterOf } from "./motion/motion-blur.ts";
 import { seekTimeline, timelineOf } from "./motion/timelines.ts";
 import { registerLengthTweens } from "./motion/tween.ts";
@@ -185,8 +185,12 @@ export const openStage = async (project: Project, createRunner?: () => Promise<S
     for (const item of globals.__hfAnime) item.seek?.(time * 1000);
     const waiting: Promise<unknown>[] = [];
     view.emit("hf-seek", { time, waitUntil: (promise: Promise<unknown>) => waiting.push(promise) });
-    waiting.push(helpers.drawSources(time));
+    if (helpers.hasSources()) waiting.push(helpers.drawSources(time));
     if (waiting.length) await waitFor(Promise.all(waiting), time);
+    else {
+      await turn();
+      await stage.firePaints();
+    }
     advanceTo(time * 1000);
     await runner?.settle();
     await stage.firePaints();

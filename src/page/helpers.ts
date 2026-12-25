@@ -40,6 +40,7 @@ export const createPageHelpers = (project: Project, nodeOf: (target: unknown) =>
         };
       },
     },
+    hasSources: () => sources.size > 0,
     waits: () => [...sources].map(({ ready }) => ready),
     async drawSources(time: number): Promise<void> {
       for (const source of sources) {

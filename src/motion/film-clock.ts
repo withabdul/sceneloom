@@ -26,6 +26,7 @@ const setups = new Map<unknown, number>();
 
 export const filmTime = (): number => milliseconds;
 export const wallClock = realNow;
+export const turn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 export const pause = (length: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, length));
 
 export const setupTimersDone = async (): Promise<void> => {
