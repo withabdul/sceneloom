@@ -3,6 +3,12 @@
   "version": "0.1.0",
   "description": "Render HTML, CSS, Canvas, GSAP and Three.js scenes to MP4 without a browser",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/withabdul/sceneloom.git"
+  },
+  "homepage": "https://github.com/withabdul/sceneloom#readme",
+  "bugs": "https://github.com/withabdul/sceneloom/issues",
   "type": "module",
   "keywords": [
     "video",
