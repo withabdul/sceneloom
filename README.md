@@ -57,6 +57,17 @@ Every command also takes `--variables '{"title":"Hello"}'` or `--variables file.
 | `--publish` | Social media uploads | Up to about 14 Mbps at 1080p30, audio peak -1 dB |
 | `--draft` | Quick checks | CRF 24, fastest preset |
 
+### Linux servers
+
+WebGL scenes may need a display. On a server without one, use a virtual display:
+
+```sh
+sudo apt install xvfb
+xvfb-run -a npx sceneloom render my-video
+```
+
+2D scenes do not need this.
+
 ## What works
 
 - **HyperFrames projects:** nested compositions, relative timing (`data-start="intro + 1"`), length from the timeline, variables, color grading, visual effect chains, sound effects and groups, motion blur
