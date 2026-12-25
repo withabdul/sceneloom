@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+  <head>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }</script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body { background: #ffffff; }
+      #view { position: absolute; left: 0; top: 0; width: 320px; height: 180px; }
+      #player { position: absolute; left: 260px; top: 60px; width: 50px; height: 50px; }
+      #badge { position: absolute; right: 10px; top: 10px; width: 30px; height: 30px; background: #ff00ff; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="2" data-width="320" data-height="180">
+      <canvas id="view" width="320" height="180"></canvas>
+      <canvas id="player" width="50" height="50"></canvas>
+      <div id="badge"></div>
+    </div>
+    <script type="module">
+      import * as THREE from "three";
+      import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+      import { DotLottie } from "./lib/dotlottie-web/index.js";
+      import { TINT } from "./tint.js";
+
+      DotLottie.setWasmUrl(new URL("./lib/dotlottie-web/dotlottie-player.wasm", import.meta.url).href);
+      window.__hfLottie.push(new DotLottie({ canvas: document.getElementById("player"), src: "assets/square.lottie", autoplay: false, loop: false }));
+
+      const canvas = document.getElementById("view");
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setSize(320, 180, false);
+      const scene = new THREE.Scene();
+      const camera = new THREE.OrthographicCamera(-160, 160, 90, -90, 1, 1000);
+      camera.position.z = 200;
+
+      const texture = new THREE.TextureLoader().load("../features/assets/halves.png");
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshBasicMaterial({ map: texture }));
+      plane.position.set(-100, 50, 0);
+      const box = new THREE.Mesh(new RoundedBoxGeometry(40, 40, 40, 2, 2), new THREE.MeshBasicMaterial({ color: TINT }));
+      scene.add(plane, box);
+
+      const state = { x: 0 };
+      const timeline = gsap.timeline({ paused: true });
+      timeline.to(state, { x: 100, duration: 1, ease: "none" }, 0);
+      window.__timelines["main"] = timeline;
+      window.addEventListener("hf-seek", () => {
+        box.position.set(state.x, -40, 0);
+        renderer.render(scene, camera);
+      });
+    </script>
+  </body>
+</html>

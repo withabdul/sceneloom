@@ -1,0 +1,28 @@
+<!doctype html>
+<html data-composition-variables='[{"id":"title","type":"string","default":"Hello"},{"id":"accent","type":"color","default":"#e8a33d"}]'>
+  <head>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+    <style>
+      body { margin: 0; }
+      #main { position: relative; width: 1920px; height: 1080px; background: #10131a; font-family: Inter; color: #ffffff; }
+      #title { position: absolute; inset: 0; display: grid; place-items: center; font-size: 180px; font-weight: 700; }
+      #bar { position: absolute; left: 760px; top: 680px; width: 400px; height: 12px; border-radius: 6px; background: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <div id="main" data-composition-id="main" data-width="1920" data-height="1080" data-fps="30" data-start="0" data-duration="4">
+      <div id="intro" data-start="0" data-duration="2">
+        <div id="title" data-var-text="title">Hello</div>
+        <div id="bar"></div>
+      </div>
+      <div id="ending" data-composition-id="card" data-composition-src="compositions/card.html" data-start="intro" data-duration="2" data-variable-values='{"message":"No browser needed"}'></div>
+    </div>
+    <script>
+      const timeline = gsap.timeline({ paused: true });
+      timeline.from("#title", { y: 80, opacity: 0, duration: 0.8, ease: "power3.out" });
+      timeline.from("#bar", { scaleX: 0, duration: 0.8, ease: "power2.inOut" }, 0.3);
+      window.__timelines = window.__timelines || {};
+      window.__timelines.main = timeline;
+    </script>
+  </body>
+</html>

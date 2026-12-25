@@ -1,0 +1,8 @@
+<!doctype html>
+<html><head><script src="gsap.min.js"></script><style>body { margin: 0 }</style></head><body>
+<div id="root" data-composition-id="main" data-width="200" data-height="100" data-start="0" data-duration="2">
+  <div data-composition-id="first" data-composition-src="first.html" data-start="0" data-duration="2" style="position:absolute;left:0;top:0;width:100px;height:100px"></div>
+  <div data-composition-id="second" data-composition-src="second.html" data-start="0" data-duration="2" style="position:absolute;left:100px;top:0;width:100px;height:100px"></div>
+</div>
+<script>window.__timelines = { main: gsap.timeline({ paused: true }) }</script>
+</body></html>

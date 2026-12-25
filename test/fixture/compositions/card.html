@@ -1,0 +1,28 @@
+<template>
+  <style>
+    #panel { position: absolute; left: 20px; bottom: 10px; width: 100px; height: 50%; background: var(--ink); }
+    #copy { position: absolute; left: 0; top: 0; width: 120px; text-align: center; font-size: 20px; line-height: 1.5; }
+    #paint { position: absolute; left: 200px; top: 0; }
+    .word { display: inline-block; font-size: 40px; margin-left: 10px; }
+  </style>
+  <div id="root" data-composition-id="card" data-duration="1">
+    <div id="panel"></div>
+    <canvas id="paint" width="100" height="100"></canvas>
+    <div id="copy"><p id="wrapped">satu dua tiga empat lima enam</p><p id="mixed">a <span class="word" id="word">b</span></p></div>
+  </div>
+  <script>
+    (() => {
+      const context = document.getElementById("paint").getContext("2d");
+      const clock = { t: 0 };
+      const timeline = gsap.timeline({ paused: true });
+      timeline.to(clock, { t: 1, duration: 1, ease: "none", onUpdate: () => {
+        context.fillStyle = "#000000";
+        context.fillRect(0, 0, 100, 100);
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, 100 * clock.t, 100);
+      } }, 0);
+      timeline.fromTo("#panel", { opacity: 1 }, { opacity: 0, duration: 0.5, ease: "none" }, 0.5);
+      window.__timelines["card"] = timeline;
+    })();
+  </script>
+</template>

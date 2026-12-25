@@ -1,0 +1,63 @@
+{
+  "name": "sceneloom",
+  "version": "0.1.0",
+  "description": "Render HTML, CSS, Canvas, GSAP and Three.js scenes to MP4 without a browser",
+  "license": "Apache-2.0",
+  "type": "module",
+  "keywords": [
+    "video",
+    "render",
+    "html-to-video",
+    "mp4",
+    "gsap",
+    "threejs",
+    "canvas",
+    "motion-graphics",
+    "skia",
+    "hyperframes"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "sceneloom": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "vendor",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "bun tools/build.ts",
+    "prepack": "bun tools/build.ts",
+    "render": "bun src/cli.ts render",
+    "frame": "bun src/cli.ts frame",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test --isolate ./test/",
+    "compat": "bun tools/compat.ts"
+  },
+  "dependencies": {
+    "@chenglou/pretext": "^0.0.5",
+    "@napi-rs/canvas": "^1.2.1",
+    "css-select": "^7.0.0",
+    "css-tree": "^3.2.1",
+    "dom-serializer": "^3.2.0",
+    "domhandler": "^6.0.1",
+    "gsap": "3.15.0",
+    "htmlparser2": "^12.0.0",
+    "taffy-layout": "4.1.1",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "@types/css-tree": "^3.2.0",
+    "@types/three": "^0.188.0",
+    "@webgpu/types": "^0.1.74",
+    "typescript": "^7.1.2",
+    "gl": "10.0.0-rc.3",
+    "webgpu": "0.6.2"
+  },
+  "trustedDependencies": [
+    "gl"
+  ]
+}

@@ -1,0 +1,9 @@
+<!doctype html><html><head><style>.c{position:absolute;width:20px;height:20px;top:0}</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-width="100" data-height="100">
+<div id="a" class="c" style="left:0;background:#f00" data-start="0" data-duration="1"></div>
+<div id="b" class="c" style="left:20px;background:#0f0" data-start="a + 0.5" data-end="2.5"></div>
+<div id="c" class="c" style="left:40px;background:#00f" data-start="b - 0.5" data-duration="1"></div>
+<div id="d" class="c" style="left:60px;background:#0ff" data-hidden></div>
+<div id="e" class="c" style="left:80px;background:#ff0;--fade:1;opacity:var(--fade)"></div>
+</div><script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<script>const tl=gsap.timeline({paused:true});tl.to("#e",{"--fade":0,duration:4,ease:"none"},0);window.__timelines={main:tl};</script></body></html>

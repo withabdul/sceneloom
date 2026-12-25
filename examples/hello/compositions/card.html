@@ -1,0 +1,20 @@
+<!doctype html>
+<html data-composition-variables='[{"id":"message","type":"string","default":"Card"}]'>
+  <head>
+    <style>
+      #card { width: 1920px; height: 1080px; display: grid; place-items: center; background: #e8a33d; }
+      #message { font: 700 120px Inter; color: #10131a; }
+    </style>
+  </head>
+  <body>
+    <div id="card" data-composition-id="card" data-width="1920" data-height="1080" data-duration="2">
+      <div id="message" data-var-text="message">Card</div>
+    </div>
+    <script>
+      const timeline = gsap.timeline({ paused: true });
+      timeline.from("#message", { scale: 0.8, opacity: 0, duration: 0.6, ease: "back.out(1.6)" });
+      window.__timelines = window.__timelines || {};
+      window.__timelines.card = timeline;
+    </script>
+  </body>
+</html>

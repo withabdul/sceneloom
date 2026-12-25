@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+  <head>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body { background: #ffffff; font-family: sans-serif; color: #112233; }
+      #root { position: relative; width: 800px; height: 600px; }
+      :root { --made: #00ffff; }
+      .metal { fill: #0000aa; }
+      .chip { width: 20px; height: 20px; }
+      .area { position: absolute; }
+      #row { left: 20px; top: 20px; width: 300px; height: 60px; display: flex; justify-content: space-between; align-items: center; background: #eeeeee; }
+      #row div { width: 40px; height: 20px; background: #3366ff; }
+      #grow { left: 20px; top: 100px; width: 300px; display: flex; gap: 10px; }
+      #grow div { flex: 1; height: 30px; background: #ff9900; }
+      #grow #double { flex: 2; }
+      #column { left: 20px; top: 150px; width: 120px; height: 120px; display: flex; flex-direction: column; justify-content: center; align-items: center; border: 4px solid #112233; border-radius: 16px; }
+      #grid { left: 160px; top: 150px; width: 160px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+      #grid div { height: 30px; background: #22aa66; }
+      #grid #wide { grid-column: span 2; }
+      #cover { left: 340px; top: 20px; width: 100px; height: 100px; object-fit: cover; border-radius: 50%; }
+      #contain { left: 460px; top: 20px; width: 100px; height: 100px; object-fit: contain; background: #cccccc; }
+      #vector { left: 580px; top: 20px; width: 100px; }
+      #inline { left: 700px; top: 20px; color: #ff00ff; }
+      #gradient { left: 340px; top: 140px; width: 200px; height: 60px; background: linear-gradient(90deg, #000000, #ffffff); }
+      #radial { left: 560px; top: 140px; width: 100px; height: 60px; background: radial-gradient(circle at center, #ffff00 0%, #ffff00 40%, transparent 41%), #003300; }
+      #shadow { left: 700px; top: 150px; width: 60px; height: 40px; background: #ffffff; box-shadow: 0 10px 20px rgba(0,0,0,0.6), inset 0 0 0 3px #ff0000; }
+      #turned { left: 360px; top: 240px; width: 80px; height: 20px; background: #aa00aa; transform: translate(-50%, 0) rotate(90deg); transform-origin: left top; }
+      #slide { left: 20px; top: 320px; width: 40px; height: 40px; background: #0088ff; animation: slide 1s linear 0.5s both; }
+      @keyframes slide { from { transform: translateX(0) } to { transform: translateX(100px); background-color: #ff8800; } }
+      #clipped { left: 460px; top: 240px; width: 80px; height: 80px; background: #111111; clip-path: circle(50%); }
+      #title { left: 20px; top: 400px; font-size: 60px; font-weight: 700; background: linear-gradient(90deg, #ff0000, #0000ff); -webkit-background-clip: text; color: transparent; }
+      #sided { left: 580px; top: 240px; width: 100px; height: 60px; border-left: 10px solid #ff0000; border-bottom: 10px solid #0000ff; }
+      #dashed { left: 700px; top: 240px; width: 80px; height: 60px; border: 3px dashed #333333; border-radius: 10px; }
+      #percent { left: 20px; top: 500px; width: 100px; height: 20px; background: #008080; }
+      #stretch { left: 20px; top: 540px; width: 0; height: 20px; background: #800000; }
+      #glow { left: 400px; top: 420px; font-size: 40px; text-shadow: 0 0 12px #00aaff; text-transform: uppercase; -webkit-text-stroke: 1px #ff0000; }
+      #multiply { left: 480px; top: 260px; width: 80px; height: 80px; background: #ff0000; mix-blend-mode: multiply; }
+      #tiles { left: 640px; top: 400px; width: 100px; height: 100px; background: url("assets/dot.svg") 0 0 / 25px 25px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="2" data-width="800" data-height="600">
+      <div id="row" class="area"><div></div><div id="middle"></div><div id="last"></div></div>
+      <div id="grow" class="area"><div></div><div id="double"></div></div>
+      <div id="column" class="area"><span id="label">tengah</span><b>dua</b></div>
+      <div id="grid" class="area"><div></div><div id="wide"></div><div id="fourth"></div></div>
+      <img id="cover" class="area" src="assets/halves.png">
+      <img id="contain" class="area" src="assets/halves.png">
+      <img id="vector" class="area" src="assets/dot.svg">
+      <svg id="inline" class="area" width="80" height="80" viewBox="0 0 24 24"><path d="M2 2h20v20z" fill="currentColor"/></svg>
+      <div id="gradient" class="area"></div>
+      <div id="radial" class="area"></div>
+      <div id="shadow" class="area"></div>
+      <div id="turned" class="area"></div>
+      <div id="slide" class="area"></div>
+      <div id="clipped" class="area"></div>
+      <div id="multiply" class="area"></div>
+      <div id="title" class="area">Judul gradasi</div>
+      <div id="sided" class="area"></div>
+      <div id="dashed" class="area"></div>
+      <div id="percent" class="area"></div>
+      <div id="stretch" class="area"></div>
+      <div id="mover" class="area" style="left: 600px; top: 540px; width: 20px; height: 20px; background: #000000"></div>
+      <svg id="robot" class="area" viewBox="0 0 100 100" style="left: 660px; top: 500px; width: 100px; height: 100px"><g id="arm"><rect x="10" y="40" width="20" height="20" class="metal"/></g><path id="line" d="M0 90 H100" stroke="#00aa00" stroke-width="10"/></svg>
+      <div id="kept" class="area" style="left: 20px; top: 280px; white-space: pre">a  b
+c</div>
+      <div id="made" class="area" style="left: 760px; top: 560px"></div>
+      <div id="glow" class="area">nyala</div>
+      <div id="tiles" class="area"></div>
+    </div>
+    <script>
+      const timeline = gsap.timeline({ paused: true });
+      timeline.from("#percent", { x: "-100%", duration: 1, ease: "none" }, 0);
+      timeline.to("#stretch", { width: "50%", duration: 1, ease: "none" }, 0);
+      const chip = document.createElement("div");
+      chip.className = "chip";
+      chip.style.background = "var(--made)";
+      document.querySelector("#made").appendChild(chip);
+      timeline.to("#arm", { x: 40, rotation: 90, transformOrigin: "50% 50%", duration: 1, ease: "none" }, 0);
+      const length = document.querySelector("#line").getTotalLength();
+      timeline.fromTo("#line", { strokeDasharray: length, strokeDashoffset: length }, { strokeDashoffset: 0, duration: 1, ease: "none" }, 0);
+      const plain = { x: 0 };
+      timeline.to(plain, { x: 10, duration: 1, ease: "none", onUpdate: () => (document.getElementById("mover").dataset.plain = plain.x) }, 0);
+      timeline.to("#mover", { x: 100, y: "+=20", rotation: 90, duration: 1, ease: "none" }, 0);
+      timeline.from("#mover", { left: 0, duration: 1, ease: "none" }, 0);
+      timeline.set("#label", { textContent: "tengah" }, 0);
+      window.__timelines["main"] = timeline;
+    </script>
+  </body>
+</html>

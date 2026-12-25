@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><style>
+@property --deg { syntax: "<angle>"; inherits: false; initial-value: 0deg }
+@keyframes sweep { to { --deg: 360deg } }
+@keyframes slide { to { transform: translateX(100px) } }
+body { margin: 0; font: 20px/20px Inter }
+#root { position: relative; width: 800px; height: 400px; background: #fff }
+#root > * { position: absolute }
+p { margin: 0 }
+</style></head><body>
+<div id="root" data-composition-id="main" data-width="800" data-height="400" data-start="0" data-duration="2">
+  <table id="table" style="left:0;top:0;border-spacing:0"><tr><td id="a" style="padding:0;width:40px;height:20px"></td><td id="b" style="padding:0;width:60px"></td></tr><tr><td id="wide" colspan="2" style="padding:0;height:30px"></td></tr></table>
+  <div id="flow" style="left:200px;top:0;width:200px"><div id="float" style="float:left;width:50px;height:30px"></div><p id="beside">satu dua tiga empat lima enam tujuh delapan</p></div>
+  <div id="columns" style="left:420px;top:0;width:210px;columns:2;column-gap:10px"><div id="first" style="height:40px"></div><div id="second" style="height:40px"></div></div>
+  <div id="vertical" style="left:650px;top:0;writing-mode:vertical-rl">Tegak lurus</div>
+  <ul id="list" style="left:0;top:100px;margin:0;color:#f00;font-size:40px;line-height:40px"><li>x</li></ul>
+  <progress id="bar" value="50" max="100" style="left:200px;top:100px;width:100px;height:20px;border-radius:0"></progress>
+  <svg id="smil" style="left:0;top:200px" width="200" height="40"><rect width="20" height="40" fill="#f00"><animate attributeName="x" from="0" to="100" dur="2s" fill="freeze"/></rect></svg>
+  <svg id="styled" style="left:200px;top:200px" width="200" height="40"><rect width="20" height="40" fill="#00f" style="animation:slide 2s linear forwards"/></svg>
+  <div id="sweep" style="left:420px;top:200px;width:100px;height:100px;animation:sweep 2s linear forwards;background:conic-gradient(#0f0 var(--deg),#000 0)"></div>
+  <svg id="chart" style="left:550px;top:200px" width="200" height="100"><defs><marker id="dot" markerWidth="10" markerHeight="10" refX="5" refY="5" markerUnits="userSpaceOnUse"><rect width="10" height="10" fill="#0f0"/></marker></defs><polyline points="20,20 60,20 100,20" fill="none" stroke="#000" marker-mid="url(#dot)"/><text x="0" y="60" font-size="40" opacity="0">MMMM</text><circle cx="150" cy="50" r="20" fill="#ff0" stroke="#00f" stroke-width="20" paint-order="stroke"/></svg>
+</div>
+<script>window.__timelines = { main: { duration: () => 2 } }</script>
+</body></html>

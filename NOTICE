@@ -1,0 +1,10 @@
+Sceneloom
+Copyright 2026 Sceneloom contributors
+
+This product includes software from HyperFrames
+(https://github.com/heygen-com/hyperframes), licensed under the Apache License,
+Version 2.0. The bundled files and their license are in
+vendor/hyperframes-effects.
+
+GSAP is installed as a dependency and is not part of this product. It is
+covered by its own license: https://gsap.com/standard-license

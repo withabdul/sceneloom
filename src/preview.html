@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>sceneloom</title>
+    <style>
+      :root { color-scheme: dark; --ground: #131211; --panel: #1c1a18; --line: #35312d; --ink: #f1ebe2; --soft: #a59c90; --gold: #e0a13c; --leaf: #6f9c86; --alert: #e5694f; font: 14px/1.4 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+      * { box-sizing: border-box; margin: 0; }
+      body { height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--ground); color: var(--ink); overflow: hidden; }
+      #stage { position: relative; display: grid; place-items: center; padding: 20px; min-height: 0; min-width: 0; }
+      #picture { max-width: 100%; max-height: 100%; background: #000; }
+      #problem { position: absolute; inset: auto 20px 20px; padding: 12px 16px; background: var(--panel); border: 1px solid var(--alert); border-radius: 6px; font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+      #controls { background: var(--panel); border-top: 1px solid var(--line); padding: 12px 20px 16px; }
+      #bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+      button, select { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 6px; height: 34px; padding: 0 12px; cursor: pointer; }
+      select { background: var(--panel); }
+      button:hover, select:hover { border-color: var(--soft); }
+      :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+      #play { min-width: 76px; background: var(--gold); border-color: var(--gold); color: #1a1206; font-weight: 600; }
+      #clock { font-variant-numeric: tabular-nums; }
+      #clock span, #state, label { color: var(--soft); }
+      #state { margin-left: auto; font-variant-numeric: tabular-nums; }
+      label { display: flex; align-items: center; gap: 8px; }
+      #timeline { position: relative; cursor: ew-resize; touch-action: none; user-select: none; }
+      #ruler { position: relative; height: 20px; color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+      #ruler span { position: absolute; padding-left: 5px; border-left: 1px solid var(--line); height: 20px; white-space: nowrap; }
+      #buffered { display: block; width: 100%; height: 3px; margin-bottom: 5px; background: var(--line); color: var(--soft); }
+      #tracks { display: grid; gap: 4px; max-height: 26dvh; overflow-y: auto; }
+      .track { position: relative; height: 26px; }
+      .clip { position: absolute; inset-block: 0; border-radius: 4px; background: color-mix(in oklab, var(--gold) 26%, var(--panel)); border-left: 3px solid var(--gold); padding: 3px 7px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .sound .clip { background: color-mix(in oklab, var(--leaf) 26%, var(--panel)); border-left-color: var(--leaf); }
+      #head { position: absolute; inset-block: 0; width: 2px; margin-left: -1px; background: var(--ink); pointer-events: none; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <main id="stage"><canvas id="picture"></canvas><p id="problem" role="alert" hidden></p></main>
+    <section id="controls" aria-label="Kontrol">
+      <div id="bar">
+        <button id="play" title="Spasi">Putar</button>
+        <button id="back" title="Panah kiri" aria-label="Mundur satu frame">−1 frame</button>
+        <button id="ahead" title="Panah kanan" aria-label="Maju satu frame">+1 frame</button>
+        <div id="clock"><b id="now">0.00</b> <span id="total"></span></div>
+        <label>Ukuran <select id="scale"><option value="0.25">25%</option><option value="0.5" selected>50%</option><option value="1">100%</option></select></label>
+        <div id="state" role="status"></div>
+      </div>
+      <div id="timeline" role="slider" tabindex="0" aria-label="Waktu"><div id="ruler"></div><canvas id="buffered" width="1" height="1" aria-hidden="true"></canvas><div id="tracks"></div><div id="head"></div></div>
+    </section>
+    <script type="module">
+      const $ = (id) => document.getElementById(id);
+      const view = $("picture").getContext("2d");
+      const DECODED = 10;
+      const KEPT = 8;
+      const LEAD = 4;
+      const HORIZON = 60;
+      const MEMORY = 400 * 1024 * 1024;
+      const PARALLEL = 3;
+      let project = null;
+      let version = 0;
+      let frame = 0;
+      let shown = -1;
+      let playing = false;
+      let origin = { clock: 0, frame: 0 };
+      let audio = null;
+      let sources = [];
+      let buffers = [];
+      let inFlight = new Set();
+      const cache = new Map();
+      const pictures = new Map();
+      const decoding = new Set();
+      let bytes = 0;
+      let finished = [];
+
+      const total = () => Math.max(1, Math.round(project.duration * project.fps));
+      const clamp = (value) => Math.max(0, Math.min(total() - 1, value));
+      const showProblem = (text) => {
+        $("problem").hidden = !text;
+        $("problem").textContent = text;
+      };
+
+      const distance = (index) => (index - frame + total()) % total();
+      const load = async (index) => {
+        const asked = version;
+        inFlight.add(index);
+        try {
+          const response = await fetch(`/frame?time=${index / project.fps}&scale=${$("scale").value}`);
+          if (!response.ok) throw new Error((await response.json()).error);
+          const blob = await response.blob();
+          if (asked !== version) return;
+          cache.set(index, blob);
+          bytes += blob.size;
+          finished = [...finished.slice(-29), performance.now()];
+          showProblem("");
+        } catch (error) {
+          if (asked === version) {
+            stop();
+            showProblem(error.message);
+          }
+        } finally {
+          if (asked === version) {
+            inFlight.delete(index);
+            if ($("problem").hidden) schedule();
+          }
+        }
+      };
+
+      const decode = async (index) => {
+        const asked = version;
+        decoding.add(index);
+        const picture = await createImageBitmap(cache.get(index));
+        if (asked !== version) return picture.close();
+        decoding.delete(index);
+        pictures.set(index, picture);
+        if (!playing) paint();
+      };
+
+      const makeRoom = () => {
+        if (bytes < MEMORY) return true;
+        const farthest = [...cache.keys()].reduce((a, b) => (distance(b) > distance(a) ? b : a));
+        const wanted = Array.from({ length: total() }, (_, step) => (frame + step) % total()).find((index) => !cache.has(index));
+        if (wanted === undefined || distance(farthest) <= distance(wanted)) return false;
+        bytes -= cache.get(farthest).size;
+        cache.delete(farthest);
+        return true;
+      };
+
+      const stride = () => {
+        const span = finished.at(-1) - finished[0];
+        const speed = finished.length > 5 && span > 0 ? ((finished.length - 1) / span) * 1000 : project.fps / 2;
+        return Math.max(1, Math.min(6, Math.ceil(project.fps / (speed * 0.8))));
+      };
+      const upcoming = (from, count) => {
+        const step = stride();
+        return Array.from({ length: Math.min(count, total() - from) }, (_, offset) => from + offset).filter((index) => index === frame || index % step === 0);
+      };
+      const missing = function* () {
+        const lead = playing && !waiting ? LEAD : 0;
+        const needed = (index) => !cache.has(index) && !inFlight.has(index);
+        if (playing && frame + lead < total()) yield* upcoming(frame + lead, HORIZON).filter(needed);
+        for (let step = lead; step < total() + lead; step++) {
+          const index = (frame + step) % total();
+          if (needed(index)) yield index;
+        }
+      };
+
+      const schedule = () => {
+        if (!project) return;
+        for (const [index, picture] of pictures) {
+          if (index >= frame - KEPT && index <= frame + DECODED) continue;
+          picture.close();
+          pictures.delete(index);
+        }
+        for (let index = frame; index <= Math.min(total() - 1, frame + DECODED); index++) {
+          if (cache.has(index) && !pictures.has(index) && !decoding.has(index)) decode(index);
+        }
+        for (const index of missing()) {
+          if (inFlight.size >= PARALLEL) break;
+          if ((document.hidden && distance(index) > DECODED) || !makeRoom()) break;
+          load(index);
+        }
+        drawBuffered();
+        if (!playing) paint();
+      };
+
+      let drawnBuffer = 0;
+      const drawBuffered = () => {
+        if (performance.now() - drawnBuffer < 200 && cache.size < total()) return;
+        drawnBuffer = performance.now();
+        const bar = $("buffered");
+        bar.width = Math.min(total(), 2000);
+        const pen = bar.getContext("2d");
+        pen.fillStyle = getComputedStyle(bar).color;
+        for (const index of cache.keys()) pen.fillRect((index / total()) * bar.width, 0, bar.width / total() + 0.5, 1);
+      };
+
+      const enoughAhead = () => {
+        const wanted = upcoming(frame, HORIZON / 2);
+        progress = wanted.filter((index) => cache.has(index)).length / wanted.length;
+        return progress === 1 && pictures.has(frame);
+      };
+      let progress = 0;
+
+      const paint = () => {
+        let index = frame;
+        if (playing && !waiting) while (index > frame - KEPT && !pictures.has(index)) index--;
+        const picture = pictures.get(index);
+        if (picture && shown !== index) {
+          if ($("picture").width !== picture.width || $("picture").height !== picture.height) Object.assign($("picture"), { width: picture.width, height: picture.height });
+          view.drawImage(picture, 0, 0);
+          shown = index;
+        }
+        const time = frame / project.fps;
+        $("now").textContent = time.toFixed(2);
+        $("head").style.left = `${(time / project.duration) * 100}%`;
+        $("timeline").setAttribute("aria-valuenow", time.toFixed(2));
+        const stored = Math.floor((cache.size / total()) * 100);
+        $("state").textContent = playing && waiting ? `menyiapkan ${Math.round(progress * 100)}%` : `frame ${frame} · siap ${stored}%`;
+      };
+
+      const silence = () => {
+        for (const source of sources) source.stop();
+        sources = [];
+      };
+      const sound = () => {
+        silence();
+        const from = frame / project.fps;
+        project.audio.forEach((track, index) => {
+          const buffer = buffers[index];
+          const end = Math.min(track.start + track.duration, project.duration);
+          if (!buffer || from >= end) return;
+          const source = new AudioBufferSourceNode(audio, { buffer, playbackRate: track.rate, loop: track.loop });
+          const gain = new GainNode(audio, { gain: 0 });
+          const at = (time) => audio.currentTime + Math.max(0, time - from);
+          const level = (time) => track.volume * Math.min(1, track.fadeIn ? (time - track.start) / track.fadeIn : 1, track.fadeOut ? (end - time) / track.fadeOut : 1);
+          const begin = Math.max(from, track.start);
+          gain.gain.setValueAtTime(Math.max(0, level(begin)), at(begin));
+          for (const time of [track.start + track.fadeIn, end - track.fadeOut, end]) if (time > begin) gain.gain.linearRampToValueAtTime(Math.max(0, level(time)), at(time));
+          source.connect(gain).connect(audio.destination);
+          source.start(at(track.start), (track.offset + Math.max(0, from - track.start) * track.rate) % (track.loop ? buffer.duration : Infinity));
+          source.stop(at(end));
+          sources.push(source);
+        });
+      };
+
+      const stop = () => {
+        playing = false;
+        $("play").textContent = "Putar";
+        silence();
+      };
+      const play = async () => {
+        audio ??= new AudioContext();
+        await audio.resume();
+        if (frame >= total() - 1) frame = 0;
+        playing = true;
+        $("play").textContent = "Jeda";
+        waiting = true;
+        schedule();
+        requestAnimationFrame(tick);
+      };
+      let waiting = false;
+
+      const tick = () => {
+        if (!playing) return;
+        if (waiting) {
+          if (enoughAhead()) {
+            waiting = false;
+            origin = { clock: audio.currentTime, frame };
+            sound();
+          }
+        } else {
+          const wanted = origin.frame + Math.floor((audio.currentTime - origin.clock) * project.fps);
+          if (wanted >= total()) {
+            frame = total() - 1;
+            stop();
+          } else frame = Math.max(frame, wanted);
+        }
+        schedule();
+        paint();
+        requestAnimationFrame(tick);
+      };
+
+      const seek = (index) => {
+        frame = clamp(index);
+        if (playing) {
+          waiting = true;
+          silence();
+        }
+        paint();
+        schedule();
+      };
+
+      const clip = (name, start, duration) => {
+        const block = document.createElement("div");
+        block.className = "clip";
+        block.textContent = name;
+        block.title = `${name}: ${start.toFixed(2)}–${(start + duration).toFixed(2)} dtk`;
+        block.style.left = `${(start / project.duration) * 100}%`;
+        block.style.width = `${(duration / project.duration) * 100}%`;
+        return block;
+      };
+      const lanes = (items, className) => {
+        const rows = [];
+        for (const item of [...items].sort((a, b) => a.start - b.start)) {
+          let row = rows.find((candidate) => candidate.end <= item.start + 1e-6);
+          if (!row) {
+            row = { end: 0, element: document.createElement("div") };
+            row.element.className = `track ${className}`;
+            rows.push(row);
+          }
+          row.end = item.start + item.duration;
+          row.element.append(clip(item.name ?? item.id, item.start, item.duration));
+        }
+        return rows.map((row) => row.element);
+      };
+      const drawTimeline = () => {
+        const step = [0.5, 1, 2, 5, 10, 15, 30, 60, 120].find((size) => project.duration / size <= 14) ?? 300;
+        $("ruler").replaceChildren(...Array.from({ length: Math.ceil(project.duration / step) }, (_, index) => {
+          const mark = document.createElement("span");
+          mark.textContent = `${index * step}s`;
+          mark.style.left = `${((index * step) / project.duration) * 100}%`;
+          return mark;
+        }));
+        const clips = project.clips.length ? project.clips : [{ id: project.name, start: 0, duration: project.duration }];
+        $("tracks").replaceChildren(...lanes(clips, "scene"), ...lanes(project.audio.map((track) => ({ ...track, duration: Math.min(track.duration, project.duration - track.start) })), "sound"));
+        $("total").textContent = `/ ${project.duration.toFixed(2)} dtk`;
+        $("timeline").setAttribute("aria-valuemax", project.duration);
+        document.title = `${project.name} · sceneloom`;
+      };
+
+      const clear = () => {
+        version++;
+        inFlight = new Set();
+        for (const picture of pictures.values()) picture.close();
+        pictures.clear();
+        decoding.clear();
+        cache.clear();
+        bytes = 0;
+        finished = [];
+        shown = -1;
+      };
+      const reload = async () => {
+        stop();
+        clear();
+        const asked = version;
+        const response = await fetch("/project");
+        const data = await response.json();
+        if (asked !== version) return;
+        if (!response.ok) return showProblem(data.error);
+        project = data;
+        showProblem("");
+        frame = clamp(frame);
+        drawTimeline();
+        paint();
+        schedule();
+        audio ??= new AudioContext();
+        buffers = await Promise.all(project.audio.map(async ({ url }) => audio.decodeAudioData(await (await fetch(url)).arrayBuffer()).catch(() => null)));
+      };
+
+      $("play").onclick = () => (playing ? stop() : play());
+      $("back").onclick = () => seek(frame - 1);
+      $("ahead").onclick = () => seek(frame + 1);
+      $("scale").onchange = () => {
+        clear();
+        seek(frame);
+      };
+      const drag = (event) => {
+        const { left, width } = $("timeline").getBoundingClientRect();
+        seek(Math.round(((event.clientX - left) / width) * total()));
+      };
+      $("timeline").onpointerdown = (event) => {
+        if (!project) return;
+        $("timeline").setPointerCapture(event.pointerId);
+        drag(event);
+      };
+      $("timeline").onpointermove = (event) => {
+        if ($("timeline").hasPointerCapture(event.pointerId)) drag(event);
+      };
+      window.addEventListener("keydown", (event) => {
+        if (!project || event.target.tagName === "SELECT") return;
+        const jump = event.shiftKey ? Math.round(project.fps) : 1;
+        const action = { " ": () => (playing ? stop() : play()), ArrowLeft: () => seek(frame - jump), ArrowRight: () => seek(frame + jump), Home: () => seek(0), End: () => seek(total() - 1) }[event.key];
+        if (!action) return;
+        event.preventDefault();
+        action();
+      });
+      document.addEventListener("visibilitychange", () => !document.hidden && schedule());
+      new EventSource("/events").onmessage = reload;
+    </script>
+  </body>
+</html>
